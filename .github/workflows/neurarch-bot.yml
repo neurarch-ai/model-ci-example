@@ -21,6 +21,7 @@ jobs:
       # Back to @v0 once v0 moves.
       - uses: neurarch-ai/neurarch-bot@1e5da0565dd51c8052ea96810d442240a2b231d6
         with:
+          config: .github/neurarch-bot.yml
           fix: true
           # Optional for the plan. Without it the bot still tries the exact patch from
           # neurarch-mcp suggest_fix, which costs nothing; the server's proposal source is
@@ -41,5 +42,6 @@ jobs:
           ref: refs/pull/${{ github.event.issue.number }}/merge
       - uses: neurarch-ai/neurarch-bot@v0
         with:
+          config: .github/neurarch-bot.yml
           mode: train
           api-key: ${{ secrets.NEURARCH_API_KEY }}   # required: there is no keyless training
