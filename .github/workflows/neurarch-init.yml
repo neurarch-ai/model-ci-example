@@ -16,4 +16,5 @@ jobs:
       - uses: actions/checkout@v4
       - uses: neurarch-ai/neurarch-bot@v0
         with:
+          config: .github/neurarch-bot.yml
           mode: init

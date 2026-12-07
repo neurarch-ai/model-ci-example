@@ -1,5 +1,17 @@
 # model-ci-example
 
+## The release gate
+
+[`.github/workflows/neurarch-gate.yml`](.github/workflows/neurarch-gate.yml) runs [`neurarch gate`](https://www.npmjs.com/package/neurarch) on every pull request, through [neurarch-gate-action](https://github.com/neurarch-ai/neurarch-gate-action). It reads the code and launch files, runs no model and needs no GPU, and makes one decision with an exit code:
+
+1. **The exact weights and code.** Every Hugging Face model the repository pulls, whether it is pinned to a commit, and what changed upstream since the pin.
+2. **A model that fits the GPU.** Every `vllm serve` line, here [`deploy/serve.sh`](deploy/serve.sh), checked against the model's own `config.json` on the card in [`.neurarch.yml`](.neurarch.yml) (an L4).
+3. **A prompt that renders the same.** The served model's chat template, rendered the way vLLM sends it, against the reference.
+
+On `main` it admits: the one served model is pinned and the launch fits. Change the launch to `--tensor-parallel-size 8` and the check fails on the pull request (Qwen2.5-1.5B has 12 attention heads, which 8 ranks cannot split), with the reason and the fix. Drop the `--revision` and the verdict is review: the job summary says the model is no longer pinned, and `strict: true` would fail it. Run it locally with `npx neurarch gate .`.
+
+The rest of this repository is the earlier pair of gates, for the model code itself.
+
 A PyTorch model repo with two Neurarch CI gates: [neurarch-lint](https://github.com/neurarch-ai/neurarch-lint) reads the changed files, and [neurarch-bot](https://github.com/neurarch-ai/neurarch-bot) traces the model and posts a plan.
 
 On every pull request that touches a `.py` file, the Action reads the changed files and checks the model structure, not the syntax: attention heads that do not divide the embedding width, a `Softmax` feeding `CrossEntropyLoss`, zero-sized layers, and 17 other defects that `ruff` and `mypy` pass. A blocking finding fails the check, so the defect is caught in the PR instead of one GPU hour into training. Nothing is installed and no model is loaded; the check takes a few seconds.
@@ -56,7 +68,7 @@ jobs:
           api-key: ${{ secrets.NEURARCH_API_KEY }}
 ```
 
-The models it plans, and the input each one traces with, are listed in [`.neurarch.yml`](.neurarch.yml), along with this repository's own house rules:
+The models it plans, and the input each one traces with, are listed in [`.github/neurarch-bot.yml`](.github/neurarch-bot.yml) (passed to each bot step as `config:`), along with this repository's own house rules:
 
 ```yaml
 policy:
@@ -81,7 +93,7 @@ A pull request opened with the default `GITHUB_TOKEN` does not trigger workflows
 
 ## The third gate: a weekly report on every model
 
-The two gates above only ever look at what a pull request touched. [`.github/workflows/neurarch-report.yml`](.github/workflows/neurarch-report.yml) runs the same Action in `mode: report` every Monday, traces **every** model in `.neurarch.yml`, and keeps one issue up to date with what this repository owns: layers, params, shape, whether each model still runs, GPU fit, estimated cost and fingerprint, plus every blocker and warning, what moved since the previous report, and any parameter count in the docs that the trace disagrees with.
+The two gates above only ever look at what a pull request touched. [`.github/workflows/neurarch-report.yml`](.github/workflows/neurarch-report.yml) runs the same Action in `mode: report` every Monday, traces **every** model in `.github/neurarch-bot.yml`, and keeps one issue up to date with what this repository owns: layers, params, shape, whether each model still runs, GPU fit, estimated cost and fingerprint, plus every blocker and warning, what moved since the previous report, and any parameter count in the docs that the trace disagrees with.
 
 ```yaml
 name: Neurarch weekly report

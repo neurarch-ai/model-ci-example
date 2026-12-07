@@ -15,4 +15,5 @@ jobs:
       - uses: actions/checkout@v4   # one commit is enough: report mode never looks at a base
       - uses: neurarch-ai/neurarch-bot@v0
         with:
+          config: .github/neurarch-bot.yml
           mode: report
